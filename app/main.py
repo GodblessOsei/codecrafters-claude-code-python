@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 
 from openai import OpenAI
 #from openrouter import OpenRouter
@@ -20,6 +21,7 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
+    #use free model else default to antropic(only for test success)
     model = os.getenv(
         "OPENROUTER_MODEL",
         "anthropic/claude-haiku-4.5"
@@ -51,13 +53,35 @@ def main():
 
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
+    
+
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    print(chat.choices[0].message.content)
+    
 
+    #get the tools list
+    tools = chat.choices[0].message.tool_calls
 
+    if not tools or len(tools) == 0 :
+        print(chat.choices[0].message.content)
+        raise RuntimeError("no tool calls in response")
+    
+    # Get the first tool call
+    tool_call = tools[0]
+    tool_name = tool_call.function.name
+
+    if tool_name == "Read":
+        # Parsae the JSON arrguments (string)
+        args = json.loads(tool_call.function.arguments)
+        path = args["file_path"]
+        file = open(path, "r")
+        content = file.read()
+        print(content)
+        file.close()
+    
+    
 if __name__ == "__main__":
     main()

@@ -20,8 +20,13 @@ def main():
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
+    model = os.getenv(
+        "OPENROUTER_MODEL",
+        "anthropic/claude-haiku-4.5"
+    )
+
     chat = client.chat.completions.create(
-        model="openai/gpt-oss-120b:free",
+        model=model,
         messages=[{"role": "user", "content": args.p}],
         #tools list below
         tools = [{

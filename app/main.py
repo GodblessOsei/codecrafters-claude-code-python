@@ -3,10 +3,12 @@ import os
 import sys
 
 from openai import OpenAI
+#from openrouter import OpenRouter
+
+
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
-
 
 def main():
     p = argparse.ArgumentParser()
@@ -19,8 +21,23 @@ def main():
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
 
     chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
+        model="openai/gpt-oss-120b:free",
         messages=[{"role": "user", "content": args.p}],
+        #tools list below
+        tools = [{"type": "function", 
+                  "function": {
+                  "name": "Read",
+                  "description": "Read and return the contents of a file",
+                  "parameters": {
+                      "type": "object",
+                      "properties": {
+                          "file_path":"string",
+                          "description": "The path to the file to read",
+                      },
+                  },
+                  "required":["file_path"]
+                  }
+                  },]
     )
 
     if not chat.choices or len(chat.choices) == 0:

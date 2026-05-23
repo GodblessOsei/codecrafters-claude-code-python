@@ -24,20 +24,24 @@ def main():
         model="openai/gpt-oss-120b:free",
         messages=[{"role": "user", "content": args.p}],
         #tools list below
-        tools = [{"type": "function", 
-                  "function": {
+        tools = [{
+                "type": "function", 
+                "function": {
                   "name": "Read",
                   "description": "Read and return the contents of a file",
                   "parameters": {
-                      "type": "object",
-                      "properties": {
-                          "file_path":"string",
-                          "description": "The path to the file to read",
-                      },
-                  },
+                    "type": "object",
+                    "properties": {
+                        "file_path":{
+                            "type":"string",
+                             "description": "The path to the file to read",
+                            }
+                        },
+                    },
                   "required":["file_path"]
-                  }
-                  },]
+                }
+            }
+        ]
     )
 
     if not chat.choices or len(chat.choices) == 0:

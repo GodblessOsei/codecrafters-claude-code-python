@@ -68,6 +68,7 @@ def main():
     if not tools or len(tools) == 0 :
         print(chat.choices[0].message.content)
         #raise RuntimeError("no tool calls in response") 
+        return # no tools found
     
     # Get the first tool call
     tool_call = tools[0]

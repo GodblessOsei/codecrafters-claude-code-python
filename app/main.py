@@ -26,62 +26,107 @@ def main():
         "OPENROUTER_MODEL",
         "anthropic/claude-haiku-4.5"
     )
-
-    chat = client.chat.completions.create(
-        model=model,
-        messages=[{"role": "user", "content": args.p}],
-        #tools list below
-        tools = [{
-                "type": "function", 
-                "function": {
-                  "name": "Read",
-                  "description": "Read and return the contents of a file",
-                  "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "file_path":{
-                            "type":"string",
-                             "description": "The path to the file to read",
-                            }
-                        },
-                    },
-                  "required":["file_path"]
-                }
+    '''
+    RESPONSE STRUCTURE
+    {
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_abc123",
+            "type": "function",
+            "function": {
+              "name": "Read",
+              "arguments": "{\"file_path\": \"/path/to/file.txt\"}"
             }
+          }
         ]
-    )
+      },
+      "finish_reason": "tool_calls"
+    }
+  ]
+}
+    '''
+    messages=[{"role": "user", "content": args.p}] 
+    # Agent loop
 
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
+    while True:
+        
+        chat = client.chat.completions.create(
+            model=model,
+            messages=messages,
+            #tools list below
+            tools = [{
+                    "type": "function", 
+                    "function": {
+                    "name": "Read",
+                    "description": "Read and return the contents of a file",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "file_path":{
+                                "type":"string",
+                                "description": "The path to the file to read",
+                                }
+                            },
+                        },
+                    "required":["file_path"]
+                    }
+                }
+            ]
+        )
+
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
+        
+        # Append the response message to messages
+        messages.append(chat.choices[0].message)
     
+        # You can use print statements as follows for debugging, they'll be visible when running tests.
+        print("Logs from your program will appear here!", file=sys.stderr)
 
+        #get the tools list
+        tools = chat.choices[0].message.tool_calls
 
-    # You can use print statements as follows for debugging, they'll be visible when running tests.
-    print("Logs from your program will appear here!", file=sys.stderr)
+        if not tools or len(tools) == 0 :
+            print(chat.choices[0].message.content)
+            return # no tools found
 
-    # TODO: Uncomment the following line to pass the first stage
-    
+        for tool_call in tools:
+            result = execute_tool(tool_call)
+            messages.append({
+                "role":"tool",
+                "tool_call_id": tool_call.id,
+                "content":json.dumps(result)
+            })
 
-    #get the tools list
-    tools = chat.choices[0].message.tool_calls
-
-    if not tools or len(tools) == 0 :
-        print(chat.choices[0].message.content)
-        #raise RuntimeError("no tool calls in response") 
-        return # no tools found
-    
-    # Get the first tool call
-    tool_call = tools[0]
-    tool_name = tool_call.function.name
-
-    if tool_name == "Read":
+def execute_tool(tool_call):
+    if tool_call.function.name == "Read":
         # Parsae the JSON arrguments (string)
         args = json.loads(tool_call.function.arguments)
         path = args["file_path"]
         file = open(path, "r")
         content = file.read()
-        print(content)
         file.close()
+        return content
+
+
+    # # Get the first tool call
+    # tool_call = tools[0]
+    # tool_name = tool_call.function.name
+
+    # if tool_name == "Read":
+    #     # Parsae the JSON arrguments (string)
+    #     args = json.loads(tool_call.function.arguments)
+    #     path = args["file_path"]
+    #     file = open(path, "r")
+    #     content = file.read()
+    #     print(content)
+    #     file.close()
     
     
 if __name__ == "__main__":

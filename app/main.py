@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 import json
+import subprocess
 
 from openai import OpenAI
 #from openrouter import OpenRouter
@@ -97,7 +98,25 @@ def main():
                             }
                         }
                     }
+                },
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "Bash",
+                        "description": "Execute a shell command",
+                        "parameters": {
+                            "type": "object",
+                            "required": ["command"],
+                            "properties": {
+                                "command": {
+                                    "type": "string",
+                                    "description": "The command to execute"
+                                }
+                            }
+                        }
+                    }
                 }
+               
             ]
         )
 
@@ -126,6 +145,15 @@ def main():
             })
 
 def execute_tool(tool_call):
+    '''
+        Executes a tool call
+
+        Parameters:
+            tool_call(ChatCompletionMessageToolCall): The tool object to execute
+        
+        Returns:
+            string: results from a executed tool
+    '''
     if tool_call.function.name == "Read":
         # Parsae the JSON arrguments (string)
         args = json.loads(tool_call.function.arguments)
@@ -142,6 +170,19 @@ def execute_tool(tool_call):
         with open(path, "w") as file:
             file.write(content)
         return content
+    
+    if tool_call.function.name == "Bash":
+        # Parsae the JSON arrguments (string)
+        args = json.loads(tool_call.function.arguments)
+        command = args["command"]
+        results = subprocess.run(
+            command,
+            shell=True,
+            text=True,
+            capture_output=True
+        )
+
+        return  results.stdout if results.returncode == 0 else results.stderr
 
 
         

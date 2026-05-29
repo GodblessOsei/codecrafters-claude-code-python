@@ -71,10 +71,31 @@ def main():
                             "file_path":{
                                 "type":"string",
                                 "description": "The path to the file to read",
-                                }
-                            },
+                            }
                         },
-                    "required":["file_path"]
+                        "required":["file_path"]
+                    },
+                    }
+                },
+                {
+                    "type":"function",
+                    "function": {
+                        "name": "Write",
+                        "description": "Write content to a file",
+                        "parameters": {
+                            "type":"object",
+                            "required": ["file_path","content"],
+                            "properties":{
+                                "file_path": {
+                                    "type":"string",
+                                    "description":"The path of the file to write to"
+                                },
+                                "content":{
+                                    "type":"string",
+                                    "description":"The content to write to the file"
+                                }
+                            }
+                        }
                     }
                 }
             ]
@@ -109,25 +130,20 @@ def execute_tool(tool_call):
         # Parsae the JSON arrguments (string)
         args = json.loads(tool_call.function.arguments)
         path = args["file_path"]
-        file = open(path, "r")
-        content = file.read()
-        file.close()
+        with open(path, "r") as file:
+            content = file.read()
+        return content
+    
+    if tool_call.function.name == "Write":
+        # Parsae the JSON arrguments (string)
+        args = json.loads(tool_call.function.arguments)
+        path = args["file_path"]
+        content = args["content"]
+        with open(path, "w") as file:
+            file.write(content)
         return content
 
 
-    # # Get the first tool call
-    # tool_call = tools[0]
-    # tool_name = tool_call.function.name
-
-    # if tool_name == "Read":
-    #     # Parsae the JSON arrguments (string)
-    #     args = json.loads(tool_call.function.arguments)
-    #     path = args["file_path"]
-    #     file = open(path, "r")
-    #     content = file.read()
-    #     print(content)
-    #     file.close()
-    
-    
+        
 if __name__ == "__main__":
     main()
